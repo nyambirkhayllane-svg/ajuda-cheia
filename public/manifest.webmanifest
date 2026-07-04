@@ -1,0 +1,10 @@
+{
+  "name": "AjudaCheia Moçambique",
+  "short_name": "AjudaCheia",
+  "description": "SOS, reencontro e apoio comunitário durante as cheias.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f4ee",
+  "theme_color": "#152e38",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
