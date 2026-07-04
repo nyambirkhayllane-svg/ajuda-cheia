@@ -75,18 +75,22 @@ function useStoredState(key, initial) {
   return [value, setValue]
 }
 
-function Header({ online }) {
+const NAV_ITEMS = [['home','Início','home'], ['sos','Pedir ajuda','alert'], ['familia','Reencontro','users'], ['ajudar','Ajudar','heart']]
+
+function Header({ online, view, setView }) {
   return <header className="topbar">
     <div className="brand-mark"><span>AC</span></div>
     <div className="brand-copy"><strong>AjudaCheia</strong><small>Maputo, Moçambique</small></div>
+    <nav className="top-nav" aria-label="Navegação principal">
+      {NAV_ITEMS.map(([id,label]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => setView(id)}>{label}</button>)}
+    </nav>
     <div className={`network ${online ? '' : 'offline'}`}><span></span>{online ? 'Rede disponível' : 'Modo offline'}</div>
   </header>
 }
 
 function Nav({ view, setView }) {
-  const items = [['home','Início','home'], ['sos','Pedir ajuda','alert'], ['familia','Reencontro','users'], ['ajudar','Ajudar','heart']]
   return <nav className="bottom-nav" aria-label="Navegação principal">
-    {items.map(([id,label,icon]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => setView(id)}><Icon name={icon}/><span>{label}</span></button>)}
+    {NAV_ITEMS.map(([id,label,icon]) => <button key={id} className={view === id ? 'active' : ''} onClick={() => setView(id)}><Icon name={icon}/><span>{label}</span></button>)}
   </nav>
 }
 
@@ -95,7 +99,6 @@ function Home({ setView, requests, people }) {
   return <main className="page home-page">
     <section className="welcome">
       <div><p className="eyebrow">RESPOSTA COMUNITÁRIA</p><h1>Juntos, ninguém<br/>fica para trás.</h1><p>Peça ajuda, encontre familiares e apoie quem mais precisa durante as cheias.</p></div>
-      <div className="water-rings" aria-hidden="true"><span></span><span></span><b>+</b></div>
     </section>
 
     <section className="emergency-banner">
@@ -236,7 +239,7 @@ function App() {
   const addRequest = request => setRequests(r => [request, ...r])
   const offerHelp = id => setRequests(list => list.map(r => r.id === id ? {...r, supporters: r.supporters + 1} : r))
   return <div className="app-shell">
-    <Header online={online}/>
+    <Header online={online} view={view} setView={navigate}/>
     {view !== 'home' && <div className="page back-row"><button className="back-btn" onClick={goBack}><Icon name="back" size={18}/>Voltar</button></div>}
     {view === 'home' && <Home setView={navigate} requests={requests} people={people}/>}
     {view === 'sos' && <SOSForm onSubmit={addRequest} setView={navigate}/>}
