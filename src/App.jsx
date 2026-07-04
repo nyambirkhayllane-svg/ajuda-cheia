@@ -15,6 +15,38 @@ const initialPeople = [
 
 const needsOptions = ['Água', 'Alimentos', 'Abrigo', 'Medicamentos', 'Resgate', 'Roupa']
 
+const PHONE_PREFIX = '+258 '
+const PHONE_DIGITS_LEN = 9
+const PHONE_ERROR = 'O número deve seguir o formato +258 8X XXXXXXX'
+const isValidPhoneDigits = digits => /^8\d{8}$/.test(digits)
+const formatPhone = digits => `${PHONE_PREFIX}${digits.slice(0, 2)} ${digits.slice(2)}`.trim()
+
+function getRequestStatus(request) {
+  if (request.supporters > 0) return { key: 'progress', label: 'Em curso' }
+  if (request.urgent) return { key: 'urgent', label: 'Urgente' }
+  return { key: 'safe', label: 'Em segurança' }
+}
+
+function PhoneField({ id, label, digits, onChange, error, onBlur }) {
+  return <label htmlFor={id}>{label}
+    <div className={`phone-input${error ? ' has-error' : ''}`}>
+      <span className="phone-prefix">{PHONE_PREFIX.trim()}</span>
+      <input
+        id={id}
+        required
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel-national"
+        placeholder="821234567"
+        value={digits}
+        onChange={e => onChange(e.target.value.replace(/\D/g, '').slice(0, PHONE_DIGITS_LEN))}
+        onBlur={onBlur}
+      />
+    </div>
+    {error && <small className="field-error">{error}</small>}
+  </label>
+}
+
 function Icon({ name, size = 20 }) {
   const paths = {
     home: <><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5M9 21v-7h6v7"/></>,
@@ -28,6 +60,7 @@ function Icon({ name, size = 20 }) {
     pin: <><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></>,
     check: <path d="m5 12 4 4L19 6"/>,
     arrow: <path d="m9 18 6-6-6-6"/>,
+    back: <path d="m15 18-6-6 6-6"/>,
     share: <><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4M8.6 13.5l6.8 4"/></>,
     close: <path d="M18 6 6 18M6 6l12 12"/>,
   }
@@ -58,7 +91,7 @@ function Nav({ view, setView }) {
 }
 
 function Home({ setView, requests, people }) {
-  const urgent = requests.filter(r => r.urgent).length
+  const urgent = requests.filter(r => getRequestStatus(r).key === 'urgent').length
   return <main className="page home-page">
     <section className="welcome">
       <div><p className="eyebrow">RESPOSTA COMUNITÁRIA</p><h1>Juntos, ninguém<br/>fica para trás.</h1><p>Peça ajuda, encontre familiares e apoie quem mais precisa durante as cheias.</p></div>
@@ -98,11 +131,18 @@ function SOSForm({ onSubmit, setView }) {
   const [step, setStep] = useState('form')
   const [protocol, setProtocol] = useState('')
   const [form, setForm] = useState({ name: '', phone: '', bairro: '', people: '1', needs: [], details: '', urgent: true })
+  const [phoneError, setPhoneError] = useState('')
   const toggleNeed = need => setForm(f => ({...f, needs: f.needs.includes(need) ? f.needs.filter(n => n !== need) : [...f.needs, need]}))
+  const validatePhone = () => {
+    const valid = isValidPhoneDigits(form.phone)
+    setPhoneError(valid ? '' : PHONE_ERROR)
+    return valid
+  }
   const submit = e => {
     e.preventDefault()
+    if (!validatePhone()) return
     const id = `SOS-${String(Date.now()).slice(-4)}`
-    onSubmit({...form, id, people: Number(form.people), distance: 'Perto de si', time: 'agora', supporters: 0})
+    onSubmit({...form, phone: formatPhone(form.phone), id, people: Number(form.people), distance: 'Perto de si', time: 'agora', supporters: 0})
     setProtocol(id); setStep('done')
   }
   if (step === 'done') return <main className="page form-page success-page"><div className="success-card"><span className="success-check"><Icon name="check" size={34}/></span><p className="eyebrow">PEDIDO REGISTADO</p><h1>O seu SOS foi recebido.</h1><p>A comunidade já consegue ver o pedido. Guardámos também uma cópia neste aparelho.</p><div className="protocol"><span>Número do pedido</span><strong>{protocol}</strong></div><div className="success-note"><Icon name="phone"/><span>Se estiver em perigo imediato, ligue para <strong>112</strong>.</span></div><button className="primary-btn" onClick={() => setView('home')}>Voltar ao início</button></div></main>
@@ -110,7 +150,7 @@ function SOSForm({ onSubmit, setView }) {
     <div className="page-intro danger"><span className="intro-icon"><Icon name="alert" size={29}/></span><div><p className="eyebrow">PEDIR AJUDA</p><h1>Conte-nos o que precisa.</h1><p>Leva menos de 2 minutos. Os campos com * são obrigatórios.</p></div></div>
     <form className="main-form" onSubmit={submit}>
       <div className="form-section"><span className="step-number">1</span><div className="form-content"><h2>Onde e com quem?</h2><p>Estes dados ajudam a comunidade a chegar até si.</p>
-        <div className="two-cols"><label>Seu nome *<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} placeholder="Ex.: Maria Cossa"/></label><label>Telefone para contacto *<input required type="tel" value={form.phone} onChange={e => setForm({...form,phone:e.target.value})} placeholder="Ex.: 84 123 4567"/></label></div>
+        <div className="two-cols"><label>Seu nome *<input required value={form.name} onChange={e => setForm({...form,name:e.target.value})} placeholder="Ex.: Maria Cossa"/></label><PhoneField id="sos-phone" label="Telefone para contacto *" digits={form.phone} onChange={digits => setForm({...form,phone:digits})} error={phoneError} onBlur={validatePhone}/></div>
         <div className="two-cols"><label>Bairro ou local *<div className="input-icon"><Icon name="pin" size={18}/><input required value={form.bairro} onChange={e => setForm({...form,bairro:e.target.value})} placeholder="Ex.: Magoanine C"/></div></label><label>Número de pessoas *<input required type="number" min="1" max="99" value={form.people} onChange={e => setForm({...form,people:e.target.value})}/></label></div>
       </div></div>
       <div className="form-section"><span className="step-number">2</span><div className="form-content"><h2>De que ajuda precisa? *</h2><p>Pode escolher mais de uma opção.</p><div className="need-grid">{needsOptions.map(need => <button type="button" key={need} className={form.needs.includes(need) ? 'selected' : ''} onClick={() => toggleNeed(need)}><span>{form.needs.includes(need) && <Icon name="check" size={15}/>}</span>{need}</button>)}</div><label>Explique brevemente<textarea value={form.details} onChange={e => setForm({...form,details:e.target.value})} placeholder="Há crianças, idosos ou alguma condição de saúde?" maxLength="240"/><small>{form.details.length}/240</small></label></div></div>
@@ -122,8 +162,9 @@ function SOSForm({ onSubmit, setView }) {
 }
 
 function RequestCard({ request, onHelp }) {
-  return <article className={`request-card ${request.urgent ? 'is-urgent' : ''}`}>
-    <div className="request-top"><span className="urgency-badge">{request.urgent ? 'URGENTE' : 'EM SEGURANÇA'}</span><span>{request.time}</span></div>
+  const status = getRequestStatus(request)
+  return <article className={`request-card is-${status.key}`}>
+    <div className="request-top"><span className={`status-badge status-${status.key}`}>{status.label.toUpperCase()}</span><span>{request.time}</span></div>
     <h3>{request.name}</h3><p className="request-location"><Icon name="pin" size={15}/>{request.bairro} <i>•</i> {request.distance}</p>
     <div className="need-tags">{request.needs.map(n => <span key={n}>{n}</span>)}</div>
     <p className="request-detail">{request.details}</p>
@@ -135,15 +176,24 @@ function HelpPage({ requests, onOffer }) {
   const [filter, setFilter] = useState('Todos')
   const [selected, setSelected] = useState(null)
   const [sent, setSent] = useState(false)
+  const [phone, setPhone] = useState('')
+  const [phoneError, setPhoneError] = useState('')
   const filters = ['Todos','Urgentes','Água','Alimentos','Abrigo','Medicamentos']
   const shown = useMemo(() => requests.filter(r => filter === 'Todos' || (filter === 'Urgentes' ? r.urgent : r.needs.includes(filter))), [requests, filter])
-  const offer = e => { e.preventDefault(); onOffer(selected.id); setSent(true) }
+  const openModal = request => { setSelected(request); setSent(false); setPhone(''); setPhoneError('') }
+  const closeModal = () => { setSelected(null); setSent(false) }
+  const validatePhone = () => {
+    const valid = isValidPhoneDigits(phone)
+    setPhoneError(valid ? '' : PHONE_ERROR)
+    return valid
+  }
+  const offer = e => { e.preventDefault(); if (!validatePhone()) return; onOffer(selected.id); setSent(true) }
   return <main className="page list-page">
     <div className="page-intro"><span className="intro-icon warm"><Icon name="heart" size={29}/></span><div><p className="eyebrow">REDE DE APOIO</p><h1>Ajude quem está perto.</h1><p>Escolha um pedido e combine a entrega diretamente com a família.</p></div></div>
     <div className="filter-row" role="group" aria-label="Filtrar pedidos">{filters.map(f => <button className={filter === f ? 'active' : ''} onClick={() => setFilter(f)} key={f}>{f}</button>)}</div>
     <div className="results-title"><strong>{shown.length} pedidos encontrados</strong><span><Icon name="pin" size={15}/> Ordenados por proximidade</span></div>
-    <div className="request-list">{shown.map(r => <RequestCard request={r} key={r.id} onHelp={setSelected}/>)}</div>
-    {selected && <div className="modal-backdrop" onMouseDown={() => {setSelected(null); setSent(false)}}><section className="modal" onMouseDown={e => e.stopPropagation()} aria-modal="true" role="dialog"><button className="modal-close" onClick={() => {setSelected(null); setSent(false)}} aria-label="Fechar"><Icon name="close"/></button>{sent ? <div className="modal-success"><span className="success-check"><Icon name="check" size={30}/></span><h2>Ajuda confirmada!</h2><p>A família saberá que alguém está a caminho. Obrigado por fazer parte desta rede.</p><button className="primary-btn" onClick={() => {setSelected(null); setSent(false)}}>Concluir</button></div> : <form onSubmit={offer}><p className="eyebrow">CONFIRMAR APOIO</p><h2>Vai ajudar {selected.name}?</h2><p>Deixe um contacto para combinarem a entrega com segurança.</p><label>Seu nome *<input required placeholder="Nome completo"/></label><label>Telefone *<input required type="tel" placeholder="84 123 4567"/></label><label>Como pode ajudar? *<select required defaultValue=""><option value="" disabled>Escolher uma opção</option>{selected.needs.map(n => <option key={n}>{n}</option>)}<option>Transporte</option></select></label><button className="primary-btn">CONFIRMAR A MINHA AJUDA</button></form>}</section></div>}
+    <div className="request-list">{shown.map(r => <RequestCard request={r} key={r.id} onHelp={openModal}/>)}</div>
+    {selected && <div className="modal-backdrop" onMouseDown={closeModal}><section className="modal" onMouseDown={e => e.stopPropagation()} aria-modal="true" role="dialog"><button className="modal-close" onClick={closeModal} aria-label="Fechar"><Icon name="close"/></button>{sent ? <div className="modal-success"><span className="success-check"><Icon name="check" size={30}/></span><h2>Ajuda confirmada!</h2><p>A família saberá que alguém está a caminho. Obrigado por fazer parte desta rede.</p><button className="primary-btn" onClick={closeModal}>Concluir</button></div> : <form onSubmit={offer}><p className="eyebrow">CONFIRMAR APOIO</p><h2>Vai ajudar {selected.name}?</h2><p>Deixe um contacto para combinarem a entrega com segurança.</p><label>Seu nome *<input required placeholder="Nome completo"/></label><PhoneField id="help-phone" label="Telefone *" digits={phone} onChange={setPhone} error={phoneError} onBlur={validatePhone}/><label>Como pode ajudar? *<select required defaultValue=""><option value="" disabled>Escolher uma opção</option>{selected.needs.map(n => <option key={n}>{n}</option>)}<option>Transporte</option></select></label><button className="primary-btn">CONFIRMAR A MINHA AJUDA</button></form>}</section></div>}
   </main>
 }
 
@@ -166,10 +216,17 @@ function FamilyPage({ people, addPerson }) {
 }
 
 function App() {
-  const [view, setView] = useState('home')
+  const [view, setViewState] = useState('home')
+  const [, setViewHistory] = useState([])
   const [online, setOnline] = useState(navigator.onLine)
   const [requests, setRequests] = useStoredState('ajudacheia-requests', initialRequests)
   const [people, setPeople] = useStoredState('ajudacheia-people', initialPeople)
+  const navigate = next => { setViewHistory(h => [...h, view]); setViewState(next) }
+  const goBack = () => setViewHistory(h => {
+    const prev = h.length ? h[h.length - 1] : 'home'
+    setViewState(prev)
+    return h.length ? h.slice(0, -1) : h
+  })
   useEffect(() => {
     const up = () => setOnline(true), down = () => setOnline(false)
     window.addEventListener('online', up); window.addEventListener('offline', down)
@@ -180,12 +237,13 @@ function App() {
   const offerHelp = id => setRequests(list => list.map(r => r.id === id ? {...r, supporters: r.supporters + 1} : r))
   return <div className="app-shell">
     <Header online={online}/>
-    {view === 'home' && <Home setView={setView} requests={requests} people={people}/>} 
-    {view === 'sos' && <SOSForm onSubmit={addRequest} setView={setView}/>} 
-    {view === 'familia' && <FamilyPage people={people} addPerson={p => setPeople(list => [p,...list])}/>} 
-    {view === 'ajudar' && <HelpPage requests={requests} onOffer={offerHelp}/>} 
+    {view !== 'home' && <div className="page back-row"><button className="back-btn" onClick={goBack}><Icon name="back" size={18}/>Voltar</button></div>}
+    {view === 'home' && <Home setView={navigate} requests={requests} people={people}/>}
+    {view === 'sos' && <SOSForm onSubmit={addRequest} setView={navigate}/>}
+    {view === 'familia' && <FamilyPage people={people} addPerson={p => setPeople(list => [p,...list])}/>}
+    {view === 'ajudar' && <HelpPage requests={requests} onOffer={offerHelp}/>}
     <footer><div className="footer-brand"><div className="brand-mark"><span>AC</span></div><div><strong>AjudaCheia</strong><small>Comunidade que cuida</small></div></div><p>Informação partilhada pela comunidade. Em caso de emergência, ligue <a href="tel:112">112</a>.</p><span>Feito com cuidado em Moçambique <b>♥</b></span></footer>
-    <Nav view={view} setView={setView}/>
+    <Nav view={view} setView={navigate}/>
   </div>
 }
 

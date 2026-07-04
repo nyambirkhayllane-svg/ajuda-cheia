@@ -50,10 +50,14 @@ h1, h2, h3 { font-family: 'Arial', sans-serif; color: var(--ink); }
 .request-list { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .request-list.compact .request-card:nth-child(n+3) { display: none; }
 .request-card { background: var(--paper); border: 1px solid var(--line); border-radius: 9px; padding: 19px 21px 0; overflow: hidden; position: relative; }
-.request-card.is-urgent:before { content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 3px; background: var(--red); }
+.request-card.is-urgent:before, .request-card.is-progress:before { content: ''; position: absolute; top: 0; left: 0; bottom: 0; width: 3px; }
+.request-card.is-urgent:before { background: var(--red); }
+.request-card.is-progress:before { background: var(--orange); }
 .request-top { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: #899393; }
-.urgency-badge { font: 800 9px 'Manrope'; letter-spacing: 1px; color: var(--teal); background: #e5f3ef; border-radius: 3px; padding: 5px 7px; }
-.is-urgent .urgency-badge { color: var(--red); background: #ffebe7; }
+.status-badge { font: 800 9px 'Manrope'; letter-spacing: 1px; border-radius: 3px; padding: 5px 7px; }
+.status-badge.status-safe { color: var(--teal); background: #e5f3ef; }
+.status-badge.status-urgent { color: var(--red); background: #ffebe7; }
+.status-badge.status-progress { color: #9a6b12; background: #fff4d6; }
 .request-card h3 { font-size: 17px; margin: 15px 0 4px; }
 .request-location { display: flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); margin-bottom: 15px; }.request-location i { font-style: normal; margin: 0 2px; }
 .need-tags { display: flex; gap: 6px; flex-wrap: wrap; }.need-tags span { background: #f0f0eb; padding: 5px 8px; border-radius: 3px; font-size: 10px; font-weight: 600; color: #526064; }
@@ -81,7 +85,18 @@ label { display: block; color: #3b4d52; font-size: 12px; font-weight: 600; }
 input, textarea, select { width: 100%; border: 1px solid #d7d9d4; background: #fff; border-radius: 5px; color: var(--ink); padding: 11px 12px; margin-top: 7px; outline: none; font-size: 13px; }
 input:focus, textarea:focus, select:focus { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(23,111,114,.1); }
 input::placeholder, textarea::placeholder { color: #a0aaa8; }.input-icon { position: relative; }.input-icon .icon { position: absolute; left: 12px; top: 18px; color: #8d9b99; }.input-icon input { padding-left: 38px; }
-textarea { min-height: 85px; resize: vertical; }.form-content label:has(textarea) { margin-top: 18px; position: relative; }.form-content label > small { position: absolute; bottom: 9px; right: 10px; color: #9aa4a2; font-weight: 400; }
+.phone-input { display: flex; align-items: stretch; margin-top: 7px; border: 1px solid #d7d9d4; background: #fff; border-radius: 5px; overflow: hidden; }
+.phone-input .phone-prefix { display: flex; align-items: center; padding: 0 10px; background: #f0f0eb; color: #5c6a68; font-weight: 700; font-size: 13px; white-space: nowrap; border-right: 1px solid #d7d9d4; }
+.phone-input input { border: 0; border-radius: 0; margin-top: 0; }
+.phone-input:focus-within { border-color: var(--teal); box-shadow: 0 0 0 3px rgba(23,111,114,.1); }
+.phone-input.has-error { border-color: var(--red); }
+.phone-input.has-error:focus-within { box-shadow: 0 0 0 3px rgba(223,60,47,.12); }
+.field-error { display: block; margin-top: 6px; color: var(--red); font-size: 11px; font-weight: 600; }
+.back-row { padding-top: 22px; min-height: 0; }
+.back-btn { display: inline-flex; align-items: center; gap: 5px; border: 0; background: transparent; color: var(--muted); font: 700 12px 'Manrope'; padding: 8px 0; }
+.back-btn:hover { color: var(--ink); }
+.back-btn .icon { width: 17px; }
+textarea { min-height: 85px; resize: vertical; }.form-content label:has(textarea) { margin-top: 18px; position: relative; }.form-content label:has(textarea) > small { position: absolute; bottom: 9px; right: 10px; color: #9aa4a2; font-weight: 400; }
 .need-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 9px; }
 .need-grid button { height: 45px; background: #fafaf7; border: 1px solid #d9dcd7; border-radius: 5px; color: #4f5c60; text-align: left; padding: 0 12px; font-size: 12px; display: flex; align-items: center; gap: 9px; }
 .need-grid button > span { width: 17px; height: 17px; border: 1px solid #bcc4c1; border-radius: 3px; display: grid; place-items: center; }.need-grid button.selected { border-color: var(--teal); color: var(--teal); background: #f0f8f6; font-weight: 700; }.need-grid button.selected > span { color: white; background: var(--teal); border-color: var(--teal); }
